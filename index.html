@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090b10" />
+  <title>VX Cine Player — Voice X Cine Player</title>
+  <style>
+    :root {
+      --bg: #090b10;
+      --surface: #121621;
+      --surface-2: #1a2030;
+      --border: rgba(255, 255, 255, 0.1);
+      --primary: #3b82f6;
+      --primary-glow: rgba(59, 130, 246, 0.4);
+      --accent: #10b981;
+      --gold: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top Header */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .plan-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .plan-pill.pro {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    /* File Loader Bar */
+    .source-bar {
+      display: flex;
+      gap: 10px;
+      padding: 12px 16px;
+      background: #0d111a;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 14px var(--primary-glow);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-dub {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(124, 58, 237, 0.35);
+    }
+
+    /* MX Player Container */
+    .player-wrapper {
+      position: relative;
+      width: 100%;
+      background: #000;
+      aspect-ratio: 16 / 9;
+      max-height: 72vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .player-wrapper.fullscreen-active {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      max-height: 100vh;
+      z-index: 100;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+    }
+
+    /* Brightness filter overlay */
+    .brightness-layer {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Gesture Zones & HUD */
+    .gesture-zone {
+      position: absolute;
+      top: 56px;
+      bottom: 72px;
+      width: 35%;
+      z-index: 5;
+    }
+    .gesture-left { left: 0; }
+    .gesture-right { right: 0; }
+
+    .hud-indicator {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 15;
+      display: none;
+      backdrop-filter: blur(8px);
+    }
+
+    /* Player Overlay Controls */
+    .player-controls {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.78) 0%,
+        rgba(0, 0, 0, 0.15) 35%,
+        rgba(0, 0, 0, 0.15) 65%,
+        rgba(0, 0, 0, 0.85) 100%
+      );
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 14px;
+      z-index: 10;
+      transition: opacity 0.25s ease;
+    }
+
+    .player-controls.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .video-title {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 44%;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      background: rgba(18, 22, 33, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      backdrop-filter: blur(6px);
+    }
+
+    .chip-btn.dub-cta {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .chip-btn.active-dub {
+      border-color: var(--accent);
+      color: #6ee7b7;
+    }
+
+    /* Center Transport */
+    .center-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+    }
+
+    .circle-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      backdrop-filter: blur(6px);
+    }
+
+    .circle-btn.play-main {
+      width: 60px;
+      height: 60px;
+      background: var(--primary);
+      border: none;
+      font-size: 20px;
+      box-shadow: 0 0 24px var(--primary-glow);
+    }
+
+    /* Bottom Seek & Tools */
+    .bottom-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .seek-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+      height: 4px;
+      cursor: pointer;
+    }
+
+    .bottom-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Dubbed Subtitle / Voice Overlay */
+    .dub-caption-bar {
+      position: absolute;
+      bottom: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(9, 11, 16, 0.84);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #ecfdf5;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      text-align: center;
+      max-width: 88%;
+      z-index: 8;
+      display: none;
+      pointer-events: none;
+    }
+
+    /* Info & Controls Panel Below Player */
+    .details-section {
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .track-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .track-option {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .track-option.selected {
+      border-color: var(--accent);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .track-option small {
+      display: block;
+      color: var(--muted);
+      margin-top: 3px;
+      font-size: 11px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+      backdrop-filter: blur(6px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 400px;
+      padding: 18px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .modal-header h3 {
+      font-size: 16px;
+    }
+
+    .close-x {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .lang-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .lang-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .lang-btn.active {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.18);
+    }
+
+    /* Processing Bar */
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 14px 0 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+      transition: width 0.25s ease;
+    }
+
+    .step-text {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .plan-box {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.15), rgba(124, 58, 237, 0.15));
+      border: 1px solid rgba(124, 58, 237, 0.4);
+      border-radius: 12px;
+      padding: 14px;
+      margin: 12px 0;
+    }
+
+    .price-tag {
+      font-size: 24px;
+      font-weight: 800;
+      color: #fff;
+      margin: 4px 0;
+    }
+
+    .price-tag span {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .feature-ul {
+      list-style: none;
+      font-size: 12px;
+      color: #cbd5e1;
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">VX</div>
+      <div>
+        <div>VX Cine Player <span style='font-size:11px; color:#94a3b8; font-weight:500;'>• Voice X Cine Player</span></div>
+        <div style="font-size: 11px; color: var(--muted); font-weight: 400;">Offline Player + Emotional AI Dub</div>
+      </div>
+    </div>
+    <button id="planBadgeBtn" class="plan-pill" onclick="openSubscriptionModal()">
+      <span id="planBadgeText">Free Trial: 60s left</span>
+    </button>
+  </header>
+
+  <!-- Video Source Loader -->
+  <div class="source-bar">
+    <label class="btn btn-primary" for="videoFileInput">
+      📁 Open Device Video
+    </label>
+    <input type="file" id="videoFileInput" accept="video/*" hidden />
+    <button class="btn btn-secondary" onclick="loadSampleVideo()">
+      🎬 Load Sample Video
+    </button>
+    <button class="btn btn-dub" onclick="openDubModal()">
+      ✨ AI Auto Dub
+    </button>
+  </div>
+
+  <!-- MX Player Viewport -->
+  <div class="player-wrapper" id="playerWrapper">
+    <video id="videoEl" playsinline preload="metadata" crossorigin="anonymous"></video>
+    <div class="brightness-layer" id="brightnessLayer"></div>
+
+    <!-- Touch Gesture Zones (Left = Brightness, Right = Volume) -->
+    <div class="gesture-zone gesture-left" id="leftGesture"></div>
+    <div class="gesture-zone gesture-right" id="rightGesture"></div>
+
+    <div class="hud-indicator" id="hudIndicator">Volume: 100%</div>
+    <div class="dub-caption-bar" id="dubCaptionBar"></div>
+
+    <!-- Overlay Controls -->
+    <div class="player-controls" id="playerControls">
+      <div class="top-bar">
+        <div class="video-title" id="videoTitle">No Video Loaded — Select a file</div>
+        <div class="top-actions">
+          <button class="chip-btn" id="audioTrackChip" onclick="toggleAudioTrack()">
+            🔊 Audio: Original
+          </button>
+          <button class="chip-btn dub-cta" onclick="openDubModal()">
+            ✨ AI Auto Dub
+          </button>
+        </div>
+      </div>
+
+      <div class="center-controls">
+        <button class="circle-btn" onclick="skipTime(-10)">-10s</button>
+        <button class="circle-btn play-main" id="playPauseBtn" onclick="togglePlay()">▶</button>
+        <button class="circle-btn" onclick="skipTime(10)">+10s</button>
+      </div>
+
+      <div class="bottom-bar">
+        <div class="seek-row">
+          <span id="currentTimeText">00:00</span>
+          <input type="range" id="seekSlider" min="0" max="100" value="0" step="0.1" />
+          <span id="durationText">00:00</span>
+        </div>
+        <div class="bottom-actions">
+          <div class="status-badge">
+            <span class="dot" id="trackDot"></span>
+            <span id="activeTrackStatus">Original Audio Track</span>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="chip-btn" id="speedBtn" onclick="cycleSpeed()">1.0x</button>
+            <button class="chip-btn" onclick="toggleFullscreen()">⛶ Full</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Track Switcher & Status Cards -->
+  <main class="details-section">
+    <div class="card">
+      <div class="card-title">
+        <span>Audio Tracks (Dual Audio Switcher)</span>
+        <span id="dubStatusLabel" style="font-size:12px; color:var(--muted);">Not dubbed yet</span>
+      </div>
+      <div class="track-grid">
+        <button class="track-option selected" id="origTrackCard" onclick="setAudioMode('original')">
+          <strong>Original Audio</strong>
+          <small>Default video sound & BGM</small>
+        </button>
+        <button class="track-option" id="dubTrackCard" onclick="setAudioMode('dubbed')">
+          <strong id="dubTrackTitle">AI Dubbed Audio</strong>
+          <small id="dubTrackSub">Tap "AI Auto Dub" to generate</small>
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Offline Playback & AI Dubbing Status</span>
+        <button class="chip-btn" onclick="resetDemoState()">Reset Demo</button>
+      </div>
+      <p style="font-size: 12px; color: var(--muted); line-height: 1.55;">
+        • <strong>Free Offline Player:</strong> Play any local video on your device anytime with zero charges.<br/>
+        • <strong>AI Auto Dub:</strong> Preserves background music (BGM) and matches character voice & emotion in your chosen language.<br/>
+        • <strong>Backend Hook:</strong> Ready to connect your custom FastAPI / AI Dubbing endpoint in <code>runRealOrSimulatedDub()</code>.
+      </p>
+    </div>
+  </main>
+
+  <!-- Language Selection Modal (No Mode Option) -->
+  <div class="modal-backdrop" id="dubModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>✨ AI Auto Dub</h3>
+        <button class="close-x" onclick="closeModal('dubModal')">&times;</button>
+      </div>
+      <p style="font-size: 12px; color: var(--muted);">
+        Select target language. Original BGM and character voice tone will be preserved automatically.
+      </p>
+      <div class="lang-list" id="langList">
+        <button class="lang-btn active" data-lang="Malayalam" data-code="ml-IN">മലയാളം (Malayalam)</button>
+        <button class="lang-btn" data-lang="Tamil" data-code="ta-IN">தமிழ் (Tamil)</button>
+        <button class="lang-btn" data-lang="Hindi" data-code="hi-IN">हिन्दी (Hindi)</button>
+        <button class="lang-btn" data-lang="English" data-code="en-US">English</button>
+        <button class="lang-btn" data-lang="Telugu" data-code="te-IN">తెలుగు (Telugu)</button>
+        <button class="lang-btn" data-lang="Spanish" data-code="es-ES">Español (Spanish)</button>
+      </div>
+      <div style="font-size: 12px; color: #93c5fd; margin-bottom: 12px;" id="trialAllowanceNote">
+        Free Trial Available: 60 seconds remaining
+      </div>
+      <button class="btn btn-dub" style="width: 100%;" onclick="startDubbingFlow()">
+        Start AI Auto Dub
+      </button>
+    </div>
+  </div>
+
+  <!-- Processing Modal -->
+  <div class="modal-backdrop" id="processingModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="procTitle">Dubbing to Malayalam...</h3>
+      </div>
+      <p style="font-size: 12px; color: var(--muted);">
+        Extracting dialogue, keeping BGM intact, matching character voice & emotion...
+      </p>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="step-text" id="procStepText">0% — Analyzing audio stream...</div>
+    </div>
+  </div>
+
+  <!-- Monthly Subscription Paywall Modal -->
+  <div class="modal-backdrop" id="subModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Upgrade to AI Dub Pro</h3>
+        <button class="close-x" onclick="closeModal('subModal')">&times;</button>
+      </div>
+      <p style="font-size: 12px; color: var(--muted);">
+        Your 60-second free AI Auto Dub trial is used up. Offline video playback remains completely free forever.
+      </p>
+      <div class="plan-box">
+        <div style="font-size: 12px; font-weight: 700; color: #c4b5fd;">MONTHLY SUBSCRIPTION</div>
+        <div class="price-tag">₹199 <span>/ month</span></div>
+        <ul class="feature-ul">
+          <li>✓ Emotional AI Auto Dubbing (Malayalam, Tamil, Hindi & more)</li>
+          <li>✓ Character Voice Cloning + Original BGM Preservation</li>
+          <li>✓ Dual Audio Track Switching & Priority Processing</li>
+        </ul>
+      </div>
+      <button class="btn btn-primary" style="width: 100%; margin-bottom: 8px;" onclick="activateMonthlySubscription()">
+        Subscribe Monthly (Test Unlock)
+      </button>
+      <button class="btn btn-secondary" style="width: 100%;" onclick="closeModal('subModal')">
+        Continue with Free Offline Player
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // --- Persistent App State ---
+    const STORAGE_KEY = 'vx_cine_player_state_v1';
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+      freeSecondsLeft: 60,
+      isSubscribed: false,
+      selectedLang: 'Malayalam',
+      selectedLangCode: 'ml-IN',
+      dubReady: false,
+      dubbedLang: '',
+      audioMode: 'original'
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateSubscriptionUI();
+    }
+
+    // --- DOM References ---
+    const videoEl = document.getElementById('videoEl');
+    const playerWrapper = document.getElementById('playerWrapper');
+    const playerControls = document.getElementById('playerControls');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const seekSlider = document.getElementById('seekSlider');
+    const currentTimeText = document.getElementById('currentTimeText');
+    const durationText = document.getElementById('durationText');
+    const videoTitle = document.getElementById('videoTitle');
+    const hudIndicator = document.getElementById('hudIndicator');
+    const brightnessLayer = document.getElementById('brightnessLayer');
+    const dubCaptionBar = document.getElementById('dubCaptionBar');
+
+    let controlsTimer = null;
+    let playbackRates = [1.0, 1.25, 1.5, 2.0, 0.75];
+    let speedIndex = 0;
+    let brightnessDim = 0; // 0 = full bright, 0.7 = dim
+    let dubInterval = null;
+
+    // Sample dubbed dialogue lines per language for interactive prototype preview
+    const SAMPLE_LINES = {
+      Malayalam: [
+        "ഈ കളി നമ്മൾ തന്നെ ജയിക്കും, സംശയം വേണ്ട!",
+        "സമയം നമ്മുടെ കൂടെയാണ്, പതറാതെ മുന്നോട്ട് പോവുക.",
+        "അവൻ വരുന്നുണ്ട്... എല്ലാവരും തയ്യാറായി നിൽക്കൂ!",
+        "സത്യം എത്ര ഒളിപ്പിച്ചാലും ഒരുനാൾ പുറത്തുവരും."
+      ],
+      Tamil: [
+        "இந்த ஆட்டத்தில் நம்ம தான் ஜெயிப்போம், சந்தேகமே இல்லை!",
+        "நேரம் நம்ம பக்கம் இருக்கு, தைரியமா முன்னாடி போ.",
+        "அவன் வந்துட்டான்... எல்லாரும் தயாரா இருங்க!",
+        "உண்மையை எவ்வளவு மறைச்சாலும் ஒரு நாள் வெளிய வரும்."
+      ],
+      Hindi: [
+        "यह बाज़ी हम ही जीतेंगे, इसमें कोई शक नहीं!",
+        "वक़्त हमारे साथ है, बिना रुके आगे बढ़ो।",
+        "वो आ रहा है... सब लोग तैयार हो जाओ!",
+        "सच को जितना भी छुपाओ, एक दिन सामने आ ही जाता है।"
+      ],
+      English: [
+        "We are going to win this game, no doubt about it!",
+        "Time is on our side, keep moving forward without fear.",
+        "He is coming... everyone stay ready!",
+        "No matter how deep you hide the truth, it always comes out."
+      ],
+      Telugu: [
+        "ఈ ఆట మనమే గెలుస్తాం, ఎలాంటి సందేహం లేదు!",
+        "సమయం మన వైపే ఉంది, ధైర్యంగా ముందుకు వెళ్ళు.",
+        "అతను వస్తున్నాడు... అందరూ సిద్ధంగా ఉండండి!",
+        "నిజాన్ని ఎంత దాచినా ఒకరోజు బయటకు వస్తుంది."
+      ],
+      Spanish: [
+        "¡Vamos a ganar este juego, no hay duda!",
+        "El tiempo está de nuestro lado, sigue adelante.",
+        "¡Ya viene... todos estén listos!",
+        "Por mucho que ocultes la verdad, siempre sale a la luz."
+      ]
+    };
+
+    // --- Video Loading ---
+    document.getElementById('videoFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      videoEl.src = url;
+      videoTitle.textContent = file.name;
+      state.dubReady = false;
+      setAudioMode('original');
+      videoEl.play().catch(() => {});
+      showControls();
+    });
+
+    function loadSampleVideo() {
+      // Reliable public sample MP4 for instant testing
+      videoEl.src = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
+      videoTitle.textContent = 'Sample Action Clip (HD).mp4';
+      state.dubReady = false;
+      setAudioMode('original');
+      videoEl.play().catch(() => {});
+      showControls();
+    }
+
+    // --- MX Player Controls & Gestures ---
+    function togglePlay() {
+      if (!videoEl.src) {
+        loadSampleVideo();
+        return;
+      }
+      if (videoEl.paused) {
+        videoEl.play();
+      } else {
+        videoEl.pause();
+      }
+      showControls();
+    }
+
+    videoEl.addEventListener('play', () => {
+      playPauseBtn.textContent = '❚❚';
+      startDubCaptionSync();
+    });
+
+    videoEl.addEventListener('pause', () => {
+      playPauseBtn.textContent = '▶';
+      stopDubCaptionSync();
+    });
+
+    function skipTime(sec) {
+      if (!videoEl.duration) return;
+      videoEl.currentTime = Math.max(0, Math.min(videoEl.duration, videoEl.currentTime + sec));
+      showHUD((sec > 0 ? '+' : '') + sec + 's');
+      showControls();
+    }
+
+    function cycleSpeed() {
+      speedIndex = (speedIndex + 1) % playbackRates.length;
+      const rate = playbackRates[speedIndex];
+      videoEl.playbackRate = rate;
+      document.getElementById('speedBtn').textContent = rate + 'x';
+      showHUD('Speed: ' + rate + 'x');
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement && !playerWrapper.classList.contains('fullscreen-active')) {
+        if (playerWrapper.requestFullscreen) {
+          playerWrapper.requestFullscreen().catch(() => {
+            playerWrapper.classList.add('fullscreen-active');
+          });
+        } else {
+          playerWrapper.classList.add('fullscreen-active');
+        }
+      } else {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+        playerWrapper.classList.remove('fullscreen-active');
+      }
+    }
+
+    function formatTime(secs) {
+      if (!isFinite(secs)) return '00:00';
+      const m = Math.floor(secs / 60);
+      const s = Math.floor(secs % 60);
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    videoEl.addEventListener('loadedmetadata', () => {
+      durationText.textContent = formatTime(videoEl.duration);
+    });
+
+    videoEl.addEventListener('timeupdate', () => {
+      if (!videoEl.duration) return;
+      seekSlider.value = (videoEl.currentTime / videoEl.duration) * 100;
+      currentTimeText.textContent = formatTime(videoEl.currentTime);
+    });
+
+    seekSlider.addEventListener('input', () => {
+      if (!videoEl.duration) return;
+      videoEl.currentTime = (seekSlider.value / 100) * videoEl.duration;
+    });
+
+    function showControls() {
+      playerControls.classList.remove('hidden');
+      clearTimeout(controlsTimer);
+      controlsTimer = setTimeout(() => {
+        if (!videoEl.paused) playerControls.classList.add('hidden');
+      }, 3200);
+    }
+
+    playerWrapper.addEventListener('click', (e) => {
+      if (e.target.closest('button') || e.target.closest('input')) return;
+      if (playerControls.classList.contains('hidden')) {
+        showControls();
+      } else {
+        playerControls.classList.add('hidden');
+      }
+    });
+
+    function showHUD(text) {
+      hudIndicator.textContent = text;
+      hudIndicator.style.display = 'block';
+      clearTimeout(hudIndicator._t);
+      hudIndicator._t = setTimeout(() => {
+        hudIndicator.style.display = 'none';
+      }, 900);
+    }
+
+    // Touch Swipe Gestures (Left = Brightness, Right = Volume)
+    function attachSwipeGesture(el, type) {
+      let startY = 0;
+      el.addEventListener('touchstart', (e) => {
+        startY = e.touches[0].clientY;
+      }, { passive: true });
+
+      el.addEventListener('touchmove', (e) => {
+        const dy = startY - e.touches[0].clientY;
+        startY = e.touches[0].clientY;
+        if (type === 'volume') {
+          videoEl.volume = Math.max(0, Math.min(1, videoEl.volume + dy / 180));
+          showHUD('Volume: ' + Math.round(videoEl.volume * 100) + '%');
+        } else {
+          brightnessDim = Math.max(0, Math.min(0.75, brightnessDim - dy / 180));
+          brightnessLayer.style.opacity = brightnessDim;
+          showHUD('Brightness: ' + Math.round((1 - brightnessDim / 0.75) * 100) + '%');
+        }
+      }, { passive: true });
+    }
+
+    attachSwipeGesture(document.getElementById('leftGesture'), 'brightness');
+    attachSwipeGesture(document.getElementById('rightGesture'), 'volume');
+
+    // --- Language Picker ---
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.selectedLang = btn.dataset.lang;
+        state.selectedLangCode = btn.dataset.code;
+        saveState();
+      });
+    });
+
+    // --- Modals & Subscription Gating ---
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function openDubModal() {
+      if (!videoEl.src) {
+        loadSampleVideo();
+      }
+      updateSubscriptionUI();
+      openModal('dubModal');
+    }
+
+    function openSubscriptionModal() {
+      openModal('subModal');
+    }
+
+    function updateSubscriptionUI() {
+      const badge = document.getElementById('planBadgeBtn');
+      const badgeText = document.getElementById('planBadgeText');
+      const note = document.getElementById('trialAllowanceNote');
+
+      if (state.isSubscribed) {
+        badge.classList.add('pro');
+        badgeText.textContent = '★ Pro Active (Monthly)';
+        note.textContent = 'Pro Subscription Active: Unlimited AI Auto Dubbing';
+      } else {
+        badge.classList.remove('pro');
+        badgeText.textContent = `Free Trial: ${state.freeSecondsLeft}s left`;
+        note.textContent = state.freeSecondsLeft > 0
+          ? `Free Trial Available: ${state.freeSecondsLeft} seconds remaining`
+          : 'Free Trial Expired — Monthly Subscription Required';
+      }
+    }
+
+    function activateMonthlySubscription() {
+      state.isSubscribed = true;
+      saveState();
+      closeModal('subModal');
+      showHUD('Monthly Pro Activated!');
+    }
+
+    // --- AI Auto Dub Processing Pipeline ---
+    function startDubbingFlow() {
+      closeModal('dubModal');
+
+      // Check Free Trial vs Monthly Subscription
+      if (!state.isSubscribed && state.freeSecondsLeft <= 0) {
+        openModal('subModal');
+        return;
+      }
+
+      if (!state.isSubscribed) {
+        const clipCost = Math.min(state.freeSecondsLeft, Math.max(15, Math.round(videoEl.duration || 30)));
+        state.freeSecondsLeft = Math.max(0, state.freeSecondsLeft - clipCost);
+        saveState();
+      }
+
+      runRealOrSimulatedDub(state.selectedLang, state.selectedLangCode);
+    }
+
+    function runRealOrSimulatedDub(targetLang, langCode) {
+      videoEl.pause();
+      document.getElementById('procTitle').textContent = `Dubbing to ${targetLang}...`;
+      const fill = document.getElementById('progressFill');
+      const stepText = document.getElementById('procStepText');
+      fill.style.width = '0%';
+      openModal('processingModal');
+
+      const steps = [
+        { pct: 20, label: '20% — Separating character vocals & original BGM...' },
+        { pct: 48, label: `48% — Translating dialogue with emotional context (${targetLang})...` },
+        { pct: 76, label: '76% — Cloning character voice timbre & emotion...' },
+        { pct: 95, label: '95% — Mixing dubbed vocals with original BGM...' },
+        { pct: 100, label: '100% — Ready! Switching to AI Dubbed Audio...' }
+      ];
+
+      let idx = 0;
+      const timer = setInterval(() => {
+        if (idx < steps.length) {
+          fill.style.width = steps[idx].pct + '%';
+          stepText.textContent = steps[idx].label;
+          idx++;
+        } else {
+          clearInterval(timer);
+          setTimeout(() => {
+            closeModal('processingModal');
+            state.dubReady = true;
+            state.dubbedLang = targetLang;
+            saveState();
+            setAudioMode('dubbed');
+            videoEl.play().catch(() => {});
+          }, 450);
+        }
+      }, 650);
+    }
+
+    // --- Dual Audio Track Switcher ---
+    function toggleAudioTrack() {
+      if (!state.dubReady) {
+        openDubModal();
+        return;
+      }
+      setAudioMode(state.audioMode === 'original' ? 'dubbed' : 'original');
+    }
+
+    function setAudioMode(mode) {
+      if (mode === 'dubbed' && !state.dubReady) {
+        openDubModal();
+        return;
+      }
+
+      state.audioMode = mode;
+      const chip = document.getElementById('audioTrackChip');
+      const statusText = document.getElementById('activeTrackStatus');
+      const origCard = document.getElementById('origTrackCard');
+      const dubCard = document.getElementById('dubTrackCard');
+      const dubStatusLabel = document.getElementById('dubStatusLabel');
+      const dubTrackTitle = document.getElementById('dubTrackTitle');
+      const dubTrackSub = document.getElementById('dubTrackSub');
+
+      if (state.dubReady) {
+        dubStatusLabel.textContent = `Ready (${state.dubbedLang})`;
+        dubStatusLabel.style.color = '#6ee7b7';
+        dubTrackTitle.textContent = `AI Dubbed (${state.dubbedLang})`;
+        dubTrackSub.textContent = 'Character voice + Original BGM';
+      } else {
+        dubStatusLabel.textContent = 'Not dubbed yet';
+        dubStatusLabel.style.color = 'var(--muted)';
+        dubTrackTitle.textContent = 'AI Dubbed Audio';
+        dubTrackSub.textContent = 'Tap "AI Auto Dub" to generate';
+      }
+
+      if (mode === 'dubbed') {
+        // Lower original dialogue bed slightly while preserving background feel in demo
+        videoEl.volume = 0.25;
+        chip.textContent = `🎙️ Audio: AI ${state.dubbedLang}`;
+        chip.classList.add('active-dub');
+        statusText.textContent = `AI Dubbed Track (${state.dubbedLang}) • BGM Preserved`;
+        origCard.classList.remove('selected');
+        dubCard.classList.add('selected');
+        if (!videoEl.paused) startDubCaptionSync();
+      } else {
+        videoEl.volume = 1.0;
+        chip.textContent = '🔊 Audio: Original';
+        chip.classList.remove('active-dub');
+        statusText.textContent = 'Original Audio Track';
+        origCard.classList.add('selected');
+        dubCard.classList.remove('selected');
+        stopDubCaptionSync();
+      }
+    }
+
+    function startDubCaptionSync() {
+      stopDubCaptionSync();
+      if (state.audioMode !== 'dubbed' || !state.dubReady) return;
+
+      let lineIdx = 0;
+      const lines = SAMPLE_LINES[state.dubbedLang] || SAMPLE_LINES.Malayalam;
+
+      const speakLine = () => {
+        if (videoEl.paused || state.audioMode !== 'dubbed') return;
+        const line = lines[lineIdx % lines.length];
+        dubCaptionBar.textContent = `🎙️ [${state.dubbedLang} AI Voice]: ${line}`;
+        dubCaptionBar.style.display = 'block';
+
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(line);
+          utter.lang = state.selectedLangCode;
+          utter.rate = videoEl.playbackRate;
+          window.speechSynthesis.speak(utter);
+        }
+        lineIdx++;
+      };
+
+      speakLine();
+      dubInterval = setInterval(speakLine, 4200);
+    }
+
+    function stopDubCaptionSync() {
+      clearInterval(dubInterval);
+      dubCaptionBar.style.display = 'none';
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function resetDemoState() {
+      state = {
+        freeSecondsLeft: 60,
+        isSubscribed: false,
+        selectedLang: 'Malayalam',
+        selectedLangCode: 'ml-IN',
+        dubReady: false,
+        dubbedLang: '',
+        audioMode: 'original'
+      };
+      saveState();
+      setAudioMode('original');
+      showHUD('Demo Reset (60s Free Trial)');
+    }
+
+    // Initialize UI
+    updateSubscriptionUI();
+    setAudioMode('original');
+  </script>
+</body>
+</html>
