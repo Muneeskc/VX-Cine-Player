@@ -1,0 +1,10 @@
+{
+  "name": "VX Cine Player",
+  "short_name": "VX Player",
+  "description": "Offline MX-Style Video Player with AI Auto Dubbing",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#080a0f",
+  "theme_color": "#080a0f",
+  "orientation": "any"
+}
